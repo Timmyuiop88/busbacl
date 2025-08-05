@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String
+  lastName  String
+  password  String
+  role      UserRole @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Only for drivers
+  trips Trip[]
+
+  @@map("users")
+}
+
+model BusStop {
+  id       String @id @default(cuid())
+  name     String @unique
+  location String?
+  
+  // Relations
+  routesAsStart Route[] @relation("StartStop")
+  routesAsEnd   Route[] @relation("EndStop")
+  
+  createdAt DateTime @default(now())
+
+  @@map("bus_stops")
+}
+
+model Route {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  startStopId String
+  endStopId   String
+  isRoundTrip Boolean @default(false)
+  active      Boolean @default(true)
+  
+  // Relations
+  startStop BusStop @relation("StartStop", fields: [startStopId], references: [id])
+  endStop   BusStop @relation("EndStop", fields: [endStopId], references: [id])
+  trips     Trip[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("routes")
+}
+
+model Trip {
+  id             String     @id @default(cuid())
+  routeId        String
+  driverId       String
+  departureTime  DateTime
+  status         TripStatus @default(SCHEDULED)
+  isScheduled    Boolean    @default(false)
+  
+  // Relations
+  route  Route @relation(fields: [routeId], references: [id])
+  driver User  @relation(fields: [driverId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("trips")
+}
+
+enum UserRole {
+  STUDENT
+  DRIVER
+  ADMIN
+}
+
+enum TripStatus {
+  SCHEDULED
+  IN_PROGRESS
+  DELAYED
+  AT_START_STOP
+  EN_ROUTE
+  AT_END_STOP
+  RETURNING
+  COMPLETED
+  CANCELLED
+} 
